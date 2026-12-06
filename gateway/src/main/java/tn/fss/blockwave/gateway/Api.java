@@ -21,7 +21,13 @@ public class Api {
 
   record Wire(String wire) {}
 
-  record Trade(String side, long sats, long limitCents, String requestId, String wire) {}
+  record Trade(
+          String side,
+          long sats,
+          long limitCents,
+          String requestId,
+          String wire
+  ) {}
 
   record Risk(long sats, String kind) {}
 

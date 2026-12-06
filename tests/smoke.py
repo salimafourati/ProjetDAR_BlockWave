@@ -180,7 +180,12 @@ async def main(base, pause):
             "OK · transfert signé, deux accusés TCP, notification privée et rapport SOAP",
             flush=True,
         )
-        sell = {"side": "SELL", "sats": 100000, "wire": b.wire("EXCHANGE", 100000)}
+        sell = {
+            "side": "SELL",
+            "sats": 100000,
+            "limitCents": 0,
+            "wire": b.wire("EXCHANGE", 100000)
+        }
         sale = (await b.call("/trades", "POST", sell, 202))["id"]
         await b.state(sale, "CONFIRMED")
         assert (await b.call("/wallet"))["cash"] > 10000000
