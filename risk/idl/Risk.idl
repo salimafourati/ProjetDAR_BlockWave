@@ -1,0 +1,13 @@
+module BlockWave {
+    struct Assessment {
+        short score;
+        string band;
+    };
+
+    interface RiskService {
+        Assessment assess(
+            in unsigned long exposureBps,
+            in boolean trading
+        );
+    };
+};

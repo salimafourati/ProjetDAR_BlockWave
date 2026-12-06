@@ -1,0 +1,37 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Maven
+target/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Frontend
+node_modules/
+dist/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# Blockchain data and private keys
+*.bw
+*.key
+*.pk8
+*.pem
+*.p12
+*.jks
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Operating system
+.DS_Store
+Thumbs.db

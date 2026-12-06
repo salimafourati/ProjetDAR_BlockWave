@@ -1,0 +1,148 @@
+name: blockwave
+x-platform: &platform
+  image: blockwave-platform:local
+  build: { context: ., target: platform }
+x-node: &node
+  <<: *platform
+  command: [tn.fss.blockwave.node.NodeMain]
+  depends_on:
+    keys: { condition: service_completed_successfully }
+  restart: unless-stopped
+x-node-env: &node-env
+  ISSUER_PUBLIC: /trust/issuer.pub
+  NODE_DATA: /data
+  PEER_SECRET: ${PEER_SECRET:?Exécuter scripts/bootstrap.py}
+  MONITOR_HOST: monitor
+x-db: &reader
+  DB_URL: jdbc:postgresql://db:5432/blockwave
+  DB_USER: bw_reader
+  DB_PASSWORD: ${BW_READER_PASSWORD:?Exécuter scripts/bootstrap.py}
+  RMI_URL: rmi://engine:1099
+x-jms: &jms
+  BROKER_URL: "failover:(tcp://broker:61616)?randomize=false&initialReconnectDelay=200&maxReconnectDelay=3000&timeout=5000"
+  BROKER_USER: blockwave
+  BROKER_PASSWORD: ${BROKER_PASSWORD:?Exécuter scripts/bootstrap.py}
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bootstrap
+      POSTGRES_DB: blockwave
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD:?Exécuter scripts/bootstrap.py}
+      BW_KERNEL_PASSWORD: ${BW_KERNEL_PASSWORD:?Exécuter scripts/bootstrap.py}
+      BW_READER_PASSWORD: ${BW_READER_PASSWORD:?Exécuter scripts/bootstrap.py}
+    volumes:
+      [
+        pg-data:/var/lib/postgresql/data,
+        ./infra/db/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro,
+      ]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U bootstrap -d blockwave"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  keys:
+    <<: *platform
+    command: [tn.fss.blockwave.engine.Keys]
+    volumes: [issuer-private:/keys, issuer-public:/trust]
+  broker:
+    <<: *platform
+    command: [tn.fss.blockwave.engine.BrokerMain]
+    environment: *jms
+    volumes: [broker-data:/broker/data]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, bash, -c, "exec 3<>/dev/tcp/127.0.0.1/61616"]
+      interval: 8s
+      timeout: 3s
+      retries: 20
+  monitor:
+    <<: *platform
+    command: [tn.fss.blockwave.monitoring.MonitorMain]
+    restart: unless-stopped
+  node-a:
+    <<: *node
+    environment: { <<: *node-env, NODE_NAME: node-a, SIBLING: "node-b:9001" }
+    volumes: [node-a-data:/data, "issuer-public:/trust:ro"]
+  node-b:
+    <<: *node
+    environment: { <<: *node-env, NODE_NAME: node-b, SIBLING: "node-a:9001" }
+    volumes: [node-b-data:/data, "issuer-public:/trust:ro"]
+  risk:
+    image: blockwave-risk:local
+    build: ./risk
+    restart: unless-stopped
+  risk-adapter:
+    image: blockwave-risk:local
+    build: ./risk
+    command: [python, bridge.py]
+    environment: { RISK_IOR: "corbaloc:iiop:1.2@risk:2809/BlockwaveRisk" }
+    depends_on: [risk]
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          CMD,
+          /opt/conda/bin/python,
+          -c,
+          "import urllib.request; urllib.request.urlopen('http://localhost:8050/health',timeout=3).read()",
+        ]
+      interval: 6s
+      timeout: 5s
+      retries: 40
+  engine:
+    <<: *platform
+    command: [tn.fss.blockwave.engine.EngineMain]
+    environment:
+      <<: [*reader, *jms]
+      DB_USER: bw_kernel
+      DB_PASSWORD: ${BW_KERNEL_PASSWORD}
+      JAVA_TOOL_OPTIONS: "-Djava.rmi.server.hostname=engine -Djava.rmi.server.useCodebaseOnly=true"
+      PEER_SECRET: ${PEER_SECRET}
+      NODE_PEERS: "node-a:9001,node-b:9001"
+      MONITOR_HOST: monitor
+      RISK_URL: http://risk-adapter:8050
+      FEED_COINGECKO: ${FEED_COINGECKO:-false}
+    volumes: ["issuer-private:/keys:ro", "issuer-public:/trust:ro"]
+    depends_on:
+      db: { condition: service_healthy }
+      broker: { condition: service_healthy }
+      keys: { condition: service_completed_successfully }
+      risk-adapter: { condition: service_healthy }
+      node-a: { condition: service_started }
+      node-b: { condition: service_started }
+      monitor: { condition: service_started }
+    healthcheck:
+      test: [CMD, bash, -c, "exec 3<>/dev/tcp/127.0.0.1/1099"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+    restart: unless-stopped
+  reporting:
+    image: blockwave-reporting:local
+    build: { context: ., target: reporting }
+    environment: *reader
+    ports: ["127.0.0.1:8081:8081"]
+    depends_on: { engine: { condition: service_healthy } }
+    restart: unless-stopped
+  gateway:
+    image: blockwave-gateway:local
+    build: { context: ., target: gateway }
+    environment:
+      <<: [*reader, *jms]
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      REPORT_URL: http://reporting:8081/soap/
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      engine: { condition: service_healthy }
+      reporting: { condition: service_started }
+    restart: unless-stopped
+volumes:
+  pg-data: {}
+  issuer-private: {}
+  issuer-public: {}
+  broker-data: {}
+  node-a-data: {}
+  node-b-data: {}

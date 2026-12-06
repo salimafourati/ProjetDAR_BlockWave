@@ -1,0 +1,17 @@
+services:
+  gateway:
+    environment:
+      PUBLIC_ORIGIN: "https://${MOBILE_HOST:?Définir MOBILE_HOST dans .env}"
+      COOKIE_SECURE: "true"
+  mobile-proxy:
+    image: caddy:2-alpine
+    ports: ["443:443"]
+    environment:
+      MOBILE_HOST: ${MOBILE_HOST}
+    volumes:
+      ["./infra/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy-data:/data", "caddy-config:/config"]
+    depends_on: [gateway]
+    restart: unless-stopped
+volumes:
+  caddy-data: {}
+  caddy-config: {}

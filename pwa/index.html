@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1019" />
+    <meta
+      name="description"
+      content="Portefeuille, marché et transactions de votre réseau privé BlockWave."
+    />
+    <title>BlockWave · Portefeuille</title>
+    <link rel="icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/app.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Aller au contenu</a>
+    <section id="auth" class="auth">
+      <div class="auth-story">
+        <a class="brand" href="/"><img src="/icon-192.png" alt="" />BlockWave</a>
+        <div class="auth-hero">
+          <span class="network-tag"><i></i> Blockchain privée</span>
+          <h1>Votre portefeuille,<br />en direct.</h1>
+          <p>
+            Envoyez des BTC de simulation, suivez le marché et vérifiez la confirmation de vos
+            transactions sur les nœuds du réseau.
+          </p>
+          <div class="chain-visual" aria-label="Parcours d’un paiement">
+            <div><span>01</span><strong>Signer</strong><small>Sur votre appareil</small></div>
+            <div><span>02</span><strong>Miner</strong><small>Preuve de travail</small></div>
+            <div><span>03</span><strong>Confirmer</strong><small>Après réplication</small></div>
+          </div>
+        </div>
+        <small class="auth-foot">Réseau pédagogique · BTC et USD simulés</small>
+      </div>
+      <div class="auth-side">
+        <form id="auth-form" class="auth-card">
+          <h2 id="auth-title">Connexion</h2>
+          <p id="auth-desc">Accédez à votre portefeuille BlockWave.</p>
+          <label
+            >Identifiant<input
+              id="username"
+              name="username"
+              required
+              minlength="3"
+              maxlength="40"
+              autocomplete="username"
+              placeholder="Votre identifiant"
+          /></label>
+          <label
+            >Mot de passe<input
+              id="password"
+              name="password"
+              type="password"
+              required
+              maxlength="256"
+              autocomplete="current-password"
+              placeholder="Votre mot de passe"
+          /></label>
+          <p id="auth-state" class="form-state" role="status"></p>
+          <button class="primary" id="auth-go">Se connecter</button
+          ><button class="text-button" type="button" id="auth-switch">Créer un portefeuille</button>
+        </form>
+      </div>
+    </section>
+    <div class="shell" id="shell" hidden>
+      <aside class="rail">
+        <a class="brand" href="#overview"><img src="/icon-192.png" alt="" />BlockWave</a>
+        <nav aria-label="Navigation principale" id="nav">
+          <a href="#overview" data-tab="overview"><i data-icon="overview"></i>Vue d’ensemble</a
+          ><a href="#activity" data-tab="activity"><i data-icon="history"></i>Activité</a
+          ><a href="#trade" data-tab="trade"><i data-icon="trade"></i>Trading</a
+          ><a href="#wallet" data-tab="wallet"><i data-icon="wallet"></i>Portefeuille</a>
+        </nav>
+        <div class="rail-foot">
+          <span class="network-tag"><i></i> Réseau privé</span><small>Actifs de simulation</small>
+        </div>
+      </aside>
+      <div class="workspace">
+        <header class="topbar">
+          <span id="crumb">Mon espace / Vue d’ensemble</span>
+          <div class="top-actions">
+            <button type="button" class="icon-btn" data-action="notices" aria-label="Notifications">
+              <i data-icon="bell"></i><b id="unread" hidden></b></button
+            ><button type="button" class="account" data-action="account">
+              <span id="initial">B</span><strong id="identity">Compte</strong>
+            </button>
+          </div>
+        </header>
+        <main id="main" tabindex="-1">
+          <header class="page-heading">
+            <div>
+              <p class="date" id="today"></p>
+              <h1 id="page-title">Vue d’ensemble</h1>
+            </div>
+            <span class="connection" id="connection" role="status">Connexion…</span>
+          </header>
+          <div id="global-error" class="banner" role="status" hidden></div>
+          <section id="overview" class="page">
+            <div class="overview-grid">
+              <article class="balance panel">
+                <div class="card-heading">
+                  <h2>Solde du portefeuille</h2>
+                  <span class="coin-mark" aria-label="Bitcoin">₿</span>
+                </div>
+                <p class="big" id="balance-btc">—</p>
+                <p class="support" id="balance-usd">—</p>
+                <div class="action-row">
+                  <button class="primary" data-action="send"><i data-icon="send"></i>Envoyer</button
+                  ><button class="neutral" data-action="receive">
+                    <i data-icon="receive"></i>Recevoir
+                  </button>
+                </div>
+              </article>
+              <article class="panel stats">
+                <h2>Liquidités disponibles</h2>
+                <p id="cash">—</p>
+                <small>USD de simulation</small>
+                <div class="stat-divider"></div>
+                <div class="spread"><span>BTC réservés</span><strong id="held">—</strong></div>
+                <div class="spread"><span>USD réservés</span><strong id="held-usd">—</strong></div>
+              </article>
+            </div>
+            <article class="panel chart-panel">
+              <div class="card-heading">
+                <div>
+                  <span class="muted">Marché</span>
+                  <h2>Bitcoin <em>/ USD</em></h2>
+                </div>
+                <div class="segmented" id="ranges" aria-label="Période du graphique">
+                  <button data-range="1h" aria-pressed="true">1 h</button
+                  ><button data-range="1d" aria-pressed="false">1 j</button
+                  ><button data-range="7d" aria-pressed="false">7 j</button>
+                </div>
+              </div>
+              <div class="price-line">
+                <strong id="quote">—</strong><span id="variation">—</span>
+              </div>
+              <div class="plot">
+                <canvas id="chart" role="img" aria-label="Cours du Bitcoin sur la période"></canvas>
+              </div>
+              <div class="chart-foot">
+                <span id="chart-time">—</span><span id="chart-source">—</span>
+              </div>
+            </article>
+            <article class="panel">
+              <div class="card-heading">
+                <h2>Dernières opérations</h2>
+                <a href="#activity" class="text-link">Tout voir</a>
+              </div>
+              <div id="recent"></div>
+            </article>
+          </section>
+          <section id="activity" class="page" hidden>
+            <article class="panel">
+              <div class="card-heading">
+                <h2>Transactions</h2>
+                <button class="neutral slim" data-action="report">
+                  <i data-icon="file"></i>Rapport SOAP
+                </button>
+              </div>
+              <div id="history"></div>
+              <div class="pager">
+                <button id="prev" class="neutral slim">Précédent</button><span id="page-no"></span
+                ><button id="next" class="neutral slim">Suivant</button>
+              </div>
+            </article>
+          </section>
+          <section id="trade" class="page" hidden>
+            <div class="overview-grid">
+              <article class="panel">
+                <h2>BTC / USD</h2>
+                <p class="big" id="trade-price">—</p>
+                <p class="support" id="trade-source"></p>
+                <div class="action-row">
+                  <button class="primary" data-action="buy">Acheter</button
+                  ><button class="neutral" data-action="sell">Vendre</button>
+                </div>
+              </article>
+              <article class="panel">
+                <h2>Achat à cours limité</h2>
+                <p class="explain">
+                  Réservez des USD et achetez lorsque le cours atteint votre limite.
+                </p>
+                <button class="neutral" data-action="limit">Placer un ordre</button>
+              </article>
+            </div>
+            <article class="panel">
+              <h2>Mes ordres limites</h2>
+              <div id="orders"></div>
+            </article>
+          </section>
+          <section id="wallet" class="page" hidden>
+            <div class="overview-grid">
+              <article class="panel">
+                <h2>Adresse de réception</h2>
+                <p class="address" id="address"></p>
+                <div class="action-row">
+                  <button class="primary" data-action="receive">
+                    <i data-icon="qr"></i>QR Code</button
+                  ><button class="neutral" data-action="copy">Copier</button>
+                </div>
+              </article>
+              <article class="panel">
+                <h2>Clé de signature</h2>
+                <p id="key-status" class="explain"></p>
+                <div class="action-row wrap">
+                  <button class="neutral slim" data-action="unlock">Déverrouiller</button
+                  ><button class="neutral slim" data-action="backup">Exporter</button
+                  ><button class="neutral slim" data-action="import">Importer</button>
+                </div>
+              </article>
+            </div>
+            <article class="panel">
+              <div class="card-heading">
+                <h2>État du réseau</h2>
+                <i data-icon="network"></i>
+              </div>
+              <div id="network"></div>
+            </article>
+          </section>
+        </main>
+      </div>
+      <nav class="mobile-nav" aria-label="Navigation mobile">
+        <a href="#overview" data-tab="overview"><i data-icon="overview"></i>Accueil</a
+        ><a href="#activity" data-tab="activity"><i data-icon="history"></i>Activité</a
+        ><a href="#trade" data-tab="trade"><i data-icon="trade"></i>Trading</a
+        ><a href="#wallet" data-tab="wallet"><i data-icon="wallet"></i>Portefeuille</a>
+      </nav>
+    </div>
+    <dialog id="dialog">
+      <div class="dialog-head">
+        <h2 id="dialog-title"></h2>
+        <button type="button" class="icon-btn" aria-label="Fermer" data-action="close">
+          <i data-icon="close"></i>
+        </button>
+      </div>
+      <div id="dialog-body"></div>
+    </dialog>
+    <div class="toast" id="toast" role="status" hidden></div>
+    <input type="file" id="vault-file" accept=".bw,.txt,text/plain" hidden />
+  </body>
+</html>

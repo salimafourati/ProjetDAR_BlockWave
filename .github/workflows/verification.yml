@@ -1,0 +1,31 @@
+name: Vérification BlockWave
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21", cache: maven }
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: mvn -B -ntp verify
+      - run: python scripts/verify-local.py
+      - run: python -m pip install -r tests/browser/requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/browser/test_pwa.py
+      - run: python scripts/bootstrap.py
+      - run: docker compose config --quiet
+      - run: docker compose up -d --build
+      - name: Attendre la gateway
+        run: curl --fail --silent --show-error --retry-all-errors --retry 60 --retry-delay 3 http://localhost:8080/api/health
+      - run: python tests/smoke.py --pause-node
+      - if: failure()
+        run: docker compose logs --tail 100
+      - if: always()
+        run: docker compose down

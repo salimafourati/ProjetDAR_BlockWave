@@ -1,0 +1,4 @@
+{$MOBILE_HOST} {
+    tls internal
+    reverse_proxy gateway:8080
+}
